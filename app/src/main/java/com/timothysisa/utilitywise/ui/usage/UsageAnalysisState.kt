@@ -31,7 +31,21 @@ data class UsageAnalysisState(
     val percentageChange: Double?,
     val monthlyCosts: List<MonthlyCost>,
     val utilityBreakdown: List<UtilityCostBreakdown>
-)
+) {
+    /** Total cost across every month in the trend. */
+    val periodTotal: Double
+        get() = monthlyCosts.sumOf { it.totalCost }
+
+    /** Average cost per month across the trend. */
+    val averageMonthlyCost: Double
+        get() = if (monthlyCosts.isEmpty()) 0.0 else periodTotal / monthlyCosts.size
+
+    /** The utility whose cost moved most from last month, or null if none changed. */
+    val largestChange: UtilityCostBreakdown?
+        get() = utilityBreakdown
+            .filter { it.changeFromPreviousMonth != 0.0 }
+            .maxByOrNull { kotlin.math.abs(it.changeFromPreviousMonth) }
+}
 
 /**
  * Builds the Usage Analysis figures for [selectedMonth].
