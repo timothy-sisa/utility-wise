@@ -458,7 +458,7 @@ private fun RecentReadingsCard(readings: List<ReadingSummary>, onReadingClick: (
 }
 
 @Composable
-private fun UtilityIconCircle(type: UtilityType) {
+internal fun UtilityIconCircle(type: UtilityType) {
     Surface(
         modifier = Modifier.size(Dimens.IconCircleSize),
         shape = CircleShape,

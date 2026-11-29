@@ -23,7 +23,12 @@ class UsageAnalysisActivity : ComponentActivity() {
             ?: currentReportingMonth()
         setContent {
             UtilityWiseTheme {
-                UsageAnalysisScreen(state = usageAnalysisStateFor(period))
+                UsageAnalysisScreen(
+                    state = usageAnalysisStateFor(period),
+                    onHomeClick = { startActivity(MainActivity.newIntent(this@UsageAnalysisActivity)) },
+                    onAddReadingClick = { startActivity(AddReadingActivity.newIntent(this@UsageAnalysisActivity)) },
+                    onBillsClick = { startActivity(BillManagementActivity.newIntent(this@UsageAnalysisActivity)) }
+                )
             }
         }
     }

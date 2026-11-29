@@ -16,6 +16,19 @@
     <string name="navigation_usage">Usage</string>
     <string name="navigation_bills">Bills</string>
 
+    <string name="usage_title">Usage</string>
+    <string name="usage_range">%1$s to %2$s</string>
+    <string name="usage_average">About %1$s a month</string>
+    <string name="usage_chart_description">Monthly cost for the last six months</string>
+    <string name="usage_chart_empty">No monthly cost data yet</string>
+    <string name="usage_tooltip">%1$s %2$s</string>
+    <string name="usage_by_bill">%1$s by bill</string>
+    <string name="usage_change_up">+€%1$,d</string>
+    <string name="usage_change_down">-€%1$,d</string>
+    <string name="usage_change_same">same</string>
+    <string name="usage_insight_up">%1$s is up €%2$,d on %3$s.</string>
+    <string name="usage_insight_down">%1$s is down €%2$,d on %3$s.</string>
+
     <string name="dashboard_initials">TS</string>
     <string name="dashboard_greeting">Hi Timothy</string>
     <string name="dashboard_estimated_spend">Estimated spend · %1$s</string>

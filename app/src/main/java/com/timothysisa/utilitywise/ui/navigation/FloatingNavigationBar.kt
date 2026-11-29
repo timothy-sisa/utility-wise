@@ -28,6 +28,7 @@ import com.timothysisa.utilitywise.ui.theme.InkSoft
 
 enum class MainNavigationDestination {
     HOME,
+    USAGE,
     BILLS
 }
 
@@ -65,7 +66,7 @@ fun FloatingNavigationBar(
             FloatingNavigationItem(
                 icon = Icons.Rounded.BarChart,
                 labelRes = R.string.navigation_usage,
-                selected = false,
+                selected = selectedDestination == MainNavigationDestination.USAGE,
                 onClick = onUsageClick
             )
             FloatingNavigationItem(

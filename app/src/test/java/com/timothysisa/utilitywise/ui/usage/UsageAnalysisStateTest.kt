@@ -90,4 +90,26 @@ class UsageAnalysisStateTest {
 
         assertTrue(state.percentageChange!! > 0.0)
     }
+
+    @Test
+    fun `period total and monthly average cover the six month trend`() {
+        val state = usageAnalysisStateFor(YearMonth.of(2026, 10))
+
+        assertEquals(state.monthlyCosts.sumOf { it.totalCost }, state.periodTotal, 0.001)
+        assertEquals(state.periodTotal / 6, state.averageMonthlyCost, 0.001)
+    }
+
+    @Test
+    fun `largest change is the utility that moved most from last month`() {
+        val state = usageAnalysisStateFor(YearMonth.of(2026, 10))
+
+        assertEquals(UtilityType.GAS, state.largestChange?.type)
+    }
+
+    @Test
+    fun `largest change is null when nothing changed`() {
+        val state = usageAnalysisStateFor(YearMonth.of(2020, 1))
+
+        assertEquals(null, state.largestChange)
+    }
 }
