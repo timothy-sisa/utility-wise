@@ -1,5 +1,6 @@
 package com.timothysisa.utilitywise.data
 
+import com.timothysisa.utilitywise.model.Bill
 import com.timothysisa.utilitywise.model.Reading
 import com.timothysisa.utilitywise.model.UtilityType
 import org.junit.Assert.assertEquals
@@ -37,6 +38,19 @@ class UtilityRepositoryTest {
 
         assertNull(UtilityRepository.getReadingById(4))
         assertEquals(8, UtilityRepository.readings.size)
+    }
+
+    @Test
+    fun `a bill can be updated and deleted`() {
+        val id = UtilityRepository.nextBillId()
+        val bill = Bill(id, UtilityType.GAS, 10.0, "May", LocalDate.of(2026, 5, 1), false, setOf(1L))
+        UtilityRepository.addBill(bill)
+
+        UtilityRepository.updateBill(bill.copy(amount = 20.0))
+        assertEquals(20.0, UtilityRepository.getBillById(id)?.amount)
+
+        UtilityRepository.deleteBill(id)
+        assertNull(UtilityRepository.getBillById(id))
     }
 
     @Test

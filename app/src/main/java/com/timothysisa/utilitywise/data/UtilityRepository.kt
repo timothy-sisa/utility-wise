@@ -181,6 +181,16 @@ object UtilityRepository {
         write { billDao().insert(bill.toEntity()); splitDao().replaceForBill(bill.id, bill.splits()) }
     }
 
+    /** Replaces the stored bill that has the same id as [bill]. */
+    fun updateBill(bill: Bill) = replaceBill(bill.id) { bill }
+
+    /** Removes the bill with [id]. The database removes its splits too. */
+    fun deleteBill(id: Long) {
+        val bill = getBillById(id) ?: return
+        mutableBills.remove(bill)
+        write { billDao().delete(bill.toEntity()) }
+    }
+
     /** Returns an id that no stored bill uses yet. */
     fun nextBillId(): Long = (mutableBills.maxOfOrNull { it.id } ?: 0L) + 1
 
@@ -200,13 +210,12 @@ object UtilityRepository {
         mutableBills.filterNot { it.isPaid }.minByOrNull { it.dueDate }
 
     /**
-     * Returns all bills except [nextUnpaidBill], with unpaid bills before paid bills and each
+     * Returns all bills except the one with [shownId], with unpaid bills before paid bills and each
      * group ordered by due date.
      */
-    fun upcomingBills(): List<Bill> {
-        val nextBillId = nextUnpaidBill()?.id
+    fun upcomingBills(shownId: Long? = nextUnpaidBill()?.id): List<Bill> {
         return mutableBills
-            .filterNot { it.id == nextBillId }
+            .filterNot { it.id == shownId }
             .sortedWith(compareBy<Bill>({ it.isPaid }, { it.dueDate }))
     }
 

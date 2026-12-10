@@ -103,6 +103,11 @@
     <string name="bills_period">Period</string>
     <string name="bills_due_date">Due date</string>
     <string name="bills_add_sheet_title">Add bill</string>
+    <string name="bills_edit">Edit bill</string>
+    <string name="bills_edit_sheet_title">Edit bill</string>
+    <string name="bills_delete">Delete bill</string>
+    <string name="bills_mark_unpaid">Mark unpaid</string>
+    <string name="bills_updated">Bill updated</string>
     <string name="bills_save">Save bill</string>
     <string name="bills_added">Bill added</string>
     <string name="error_too_many_decimal_places">Use at most 2 decimal places</string>
