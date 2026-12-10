@@ -1,13 +1,35 @@
 package com.timothysisa.utilitywise.data
 
+import com.timothysisa.utilitywise.model.Reading
 import com.timothysisa.utilitywise.model.UtilityType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
 
-// These tests only read the sample data, so sharing the repository object between them is safe.
+/** Fills the repository with sample readings. Tests give it no database, so only these exist. */
+internal fun loadSampleReadings() {
+    fun reading(id: Long, type: UtilityType, value: Double, date: String) =
+        Reading(id, type, value, LocalDate.parse(date), if (type == UtilityType.GAS) 0.13 else 0.35)
+    UtilityRepository.mutableReadings.clear()
+    UtilityRepository.mutableReadings.addAll(listOf(
+        reading(1, UtilityType.ELECTRICITY, 23309.0, "2026-08-31"),
+        reading(2, UtilityType.ELECTRICITY, 23452.0, "2026-09-14"),
+        reading(3, UtilityType.ELECTRICITY, 23606.0, "2026-09-30"),
+        reading(4, UtilityType.ELECTRICITY, 23718.0, "2026-10-14"),
+        reading(5, UtilityType.ELECTRICITY, 23845.0, "2026-10-28"),
+        reading(6, UtilityType.ELECTRICITY, 23936.0, "2026-10-31"),
+        reading(7, UtilityType.GAS, 11200.0, "2026-08-31"),
+        reading(8, UtilityType.GAS, 11815.0, "2026-09-25"),
+        reading(9, UtilityType.GAS, 12520.0, "2026-10-25")
+    ))
+}
+
 class UtilityRepositoryTest {
+
+    @Before
+    fun setUp() = loadSampleReadings()
 
     @Test
     fun `previous reading is the newest one on or before the date`() {

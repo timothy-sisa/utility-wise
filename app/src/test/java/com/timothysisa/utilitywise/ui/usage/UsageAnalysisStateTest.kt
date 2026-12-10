@@ -1,14 +1,19 @@
 
 package com.timothysisa.utilitywise.ui.usage
 
+import com.timothysisa.utilitywise.data.loadSampleReadings
 import com.timothysisa.utilitywise.model.UtilityType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import java.time.YearMonth
 
 class UsageAnalysisStateTest {
+
+    @Before
+    fun setUp() = loadSampleReadings()
 
     @Test
     fun `builds selected month total and change from previous month`() {
