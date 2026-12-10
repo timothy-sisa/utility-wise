@@ -212,7 +212,7 @@ object UtilityRepository {
 
     /** Returns up to [count] readings of any type, newest first. */
     fun latestReadings(count: Int): List<Reading> =
-        mutableReadings.sortedByDescending { it.date }.take(count)
+        mutableReadings.sortedWith(chronologicalOrder.reversed()).take(count)
 
     private fun replaceBill(id: Long, transform: (Bill) -> Bill) {
         val index = mutableBills.indexOfFirst { it.id == id }

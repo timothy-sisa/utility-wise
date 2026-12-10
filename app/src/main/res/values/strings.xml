@@ -39,6 +39,7 @@
     <string name="dashboard_unpaid_to_split">Unpaid bills to split:</string>
     <string name="dashboard_recent_readings">Recent readings</string>
     <string name="reading_units_on_date">%1$s used · %2$s</string>
+    <string name="dashboard_view_all">View all</string>
     <string name="dashboard_add_reading">Add a reading</string>
     <string name="dashboard_reading_saved">Reading saved</string>
     <string name="dashboard_refreshed">Dashboard refreshed</string>
