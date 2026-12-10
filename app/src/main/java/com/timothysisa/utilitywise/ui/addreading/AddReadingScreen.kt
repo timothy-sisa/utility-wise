@@ -34,6 +34,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -120,6 +121,7 @@ private val DEFAULT_TYPE = UtilityType.ELECTRICITY
 fun AddReadingRoute(
     readingToEdit: Reading?,
     onSave: (Reading) -> Unit,
+    onDeleteClick: () -> Unit,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -212,6 +214,7 @@ fun AddReadingRoute(
                 is ReadingValidationResult.Invalid -> form = form.copy(saveAttempted = true)
             }
         },
+        onDeleteClick = onDeleteClick,
         onBackClick = onBackClick,
         modifier = modifier
     )
@@ -243,6 +246,7 @@ fun AddReadingScreen(
     onTariffTextChange: (String) -> Unit,
     onTariffFieldLeave: () -> Unit,
     onSaveClick: () -> Unit,
+    onDeleteClick: () -> Unit,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -304,6 +308,7 @@ fun AddReadingScreen(
                 if (validReading != null && unitsAdded != null) {
                     CostPreview(units = unitsAdded, tariff = validReading.tariff, unitName = unitName)
                 }
+                if (isEditing) DeleteReadingButton(onConfirm = onDeleteClick)
             }
             Button(
                 onClick = onSaveClick,
@@ -315,6 +320,28 @@ fun AddReadingScreen(
                 Text(text = stringResource(R.string.add_reading_save), style = MaterialTheme.typography.titleMedium)
             }
         }
+    }
+}
+
+// Asks before deleting, because it cannot be undone.
+@Composable
+private fun DeleteReadingButton(onConfirm: () -> Unit) {
+    var confirming by rememberSaveable { mutableStateOf(false) }
+    TextButton(onClick = { confirming = true }, modifier = Modifier.fillMaxWidth()) {
+        Text(text = stringResource(R.string.add_reading_delete), color = MaterialTheme.colorScheme.error)
+    }
+    if (confirming) {
+        AlertDialog(
+            onDismissRequest = { confirming = false },
+            title = { Text(stringResource(R.string.add_reading_delete)) },
+            text = { Text(stringResource(R.string.add_reading_delete_message)) },
+            confirmButton = {
+                TextButton(onClick = onConfirm) { Text(stringResource(R.string.add_reading_delete_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.add_reading_date_cancel)) }
+            }
+        )
     }
 }
 
@@ -923,6 +950,7 @@ private fun AddReadingScreenPreview(
             onTariffTextChange = {},
             onTariffFieldLeave = {},
             onSaveClick = {},
+            onDeleteClick = {},
             onBackClick = {}
         )
     }

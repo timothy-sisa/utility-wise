@@ -32,6 +32,14 @@ class UtilityRepositoryTest {
     fun setUp() = loadSampleReadings()
 
     @Test
+    fun `deleting a reading removes only that reading`() {
+        UtilityRepository.deleteReading(4)
+
+        assertNull(UtilityRepository.getReadingById(4))
+        assertEquals(8, UtilityRepository.readings.size)
+    }
+
+    @Test
     fun `previous reading is the newest one on or before the date`() {
         val previous = UtilityRepository.previousReading(UtilityType.ELECTRICITY, LocalDate.of(2026, 11, 3))
 

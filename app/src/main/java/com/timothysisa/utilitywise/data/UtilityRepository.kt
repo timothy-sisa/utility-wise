@@ -96,6 +96,13 @@ object UtilityRepository {
         write { readingDao().update(reading.toEntity()) }
     }
 
+    /** Removes the reading with the given [id]. Does nothing if there is none. */
+    fun deleteReading(id: Long) {
+        val reading = getReadingById(id) ?: return
+        mutableReadings.remove(reading)
+        write { readingDao().delete(reading.toEntity()) }
+    }
+
     /** Returns an id that no stored reading uses yet. */
     fun nextReadingId(): Long = (mutableReadings.maxOfOrNull { it.id } ?: 0L) + 1
 
