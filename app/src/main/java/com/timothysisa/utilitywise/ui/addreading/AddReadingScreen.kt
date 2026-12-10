@@ -126,18 +126,27 @@ fun AddReadingRoute(
     modifier: Modifier = Modifier
 ) {
     val today = remember { LocalDate.now() }
+    // Saved so that a house picked by hand survives rotation.
+    var selectedHouseId by rememberSaveable { mutableStateOf<Long?>(null) }
+    // An edited reading keeps its house. A new one starts on the first house.
+    val selectedHouse = UtilityRepository.houses.run {
+        val id = readingToEdit?.houseId ?: selectedHouseId
+        firstOrNull { it.id == id } ?: firstOrNull()
+    }
+    val houseId = selectedHouse?.id ?: 0L // 0 matches no house.
     var form by rememberSaveable(stateSaver = ReadingFormState.Saver) {
         mutableStateOf(
             readingToEdit?.let(ReadingFormState::forReading)
                 ?: ReadingFormState.forNewReading(
                     type = DEFAULT_TYPE,
                     today = today,
-                    latestTariff = UtilityRepository.latestTariff(DEFAULT_TYPE)
+                    latestTariff = tariffFor(selectedHouse, DEFAULT_TYPE)
+                        ?: UtilityRepository.latestTariff(DEFAULT_TYPE, houseId)
                 )
         )
     }
-    val previousReading = previousReadingFor(form, readingToEdit?.id, today)
-    val validation = validationFor(form, previousReading, readingToEdit?.id, today)
+    val previousReading = previousReadingFor(form, houseId, readingToEdit?.id, today)
+    val validation = validationFor(form, previousReading, houseId, readingToEdit?.id, today)
 
     val context = LocalContext.current
     // Not saved: after recreation the system's answer is the source of truth, so ask it again.
@@ -154,9 +163,6 @@ fun AddReadingRoute(
         }
     }
 
-    // Saved so that a house picked by hand survives rotation.
-    var selectedHouseId by rememberSaveable { mutableStateOf<Long?>(null) }
-    val selectedHouse = UtilityRepository.houses.firstOrNull { it.id == selectedHouseId }
     // Saved so that a price the user typed is not replaced when the lookup reruns after rotation.
     var tariffTyped by rememberSaveable { mutableStateOf(false) }
     fun selectHouse(house: House) {
@@ -188,7 +194,7 @@ fun AddReadingRoute(
         onPhotoChange = { photoUri = it },
         onHouseSelect = ::selectHouse,
         onTypeSelect = { type ->
-            form = form.withType(type, tariffFor(selectedHouse, type) ?: UtilityRepository.latestTariff(type))
+            form = form.withType(type, tariffFor(selectedHouse, type) ?: UtilityRepository.latestTariff(type, houseId))
             tariffTyped = false
         },
         onMeterTextChange = { text -> form = form.copy(meterText = text) },
@@ -201,13 +207,14 @@ fun AddReadingRoute(
         onTariffFieldLeave = { form = form.copy(tariffFieldLeft = true) },
         onSaveClick = {
             when (validation) {
-                is ReadingValidationResult.Valid -> onSave(
+                is ReadingValidationResult.Valid -> if (selectedHouse != null) onSave(
                     Reading(
                         id = readingToEdit?.id ?: UtilityRepository.nextReadingId(),
                         type = form.type,
                         value = validation.meterValue,
                         date = validation.date,
                         tariff = validation.tariff,
+                        houseId = selectedHouse.id,
                         photoUri = photoUri
                     )
                 )
@@ -412,7 +419,7 @@ private fun UtilityTypePicker(selectedType: UtilityType, onTypeSelect: (UtilityT
 }
 
 @Composable
-private fun HousePicker(houses: List<House>, selectedHouse: House?, onHouseSelect: (House) -> Unit) {
+internal fun HousePicker(houses: List<House>, selectedHouse: House?, onHouseSelect: (House) -> Unit) {
     Row(
         modifier = Modifier.selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingMedium)
@@ -878,12 +885,13 @@ private fun ReadingError.message(): String = when (this) {
     is ReadingError.AboveNext -> stringResource(R.string.error_above_next, nextValue)
 }
 
-private fun previousReadingFor(form: ReadingFormState, editingId: Long?, today: LocalDate): Reading? =
-    UtilityRepository.previousReading(form.type, form.date ?: today, excludingId = editingId)
+private fun previousReadingFor(form: ReadingFormState, houseId: Long, editingId: Long?, today: LocalDate): Reading? =
+    UtilityRepository.previousReading(form.type, form.date ?: today, houseId, excludingId = editingId)
 
 private fun validationFor(
     form: ReadingFormState,
     previousReading: Reading?,
+    houseId: Long,
     editingId: Long?,
     today: LocalDate
 ): ReadingValidationResult = ReadingValidator.validate(
@@ -891,7 +899,7 @@ private fun validationFor(
     date = form.date,
     tariffText = form.tariffText,
     previousValue = previousReading?.value,
-    nextValue = UtilityRepository.nextReading(form.type, form.date ?: today, excludingId = editingId)?.value,
+    nextValue = UtilityRepository.nextReading(form.type, form.date ?: today, houseId, excludingId = editingId)?.value,
     today = today
 )
 
@@ -929,13 +937,14 @@ private fun AddReadingScreenPreview(
     locationPermission: LocationPermissionState = LocationPermissionState.Granted
 ) {
     val today = LocalDate.now()
-    val previousReading = previousReadingFor(form, readingToEdit?.id, today)
+    val houseId = readingToEdit?.houseId ?: 1L
+    val previousReading = previousReadingFor(form, houseId, readingToEdit?.id, today)
     UtilityWiseTheme {
         AddReadingScreen(
             form = form,
             isEditing = readingToEdit != null,
             previousReading = previousReading,
-            validation = validationFor(form, previousReading, readingToEdit?.id, today),
+            validation = validationFor(form, previousReading, houseId, readingToEdit?.id, today),
             locationPermission = locationPermission,
             today = today,
             houses = UtilityRepository.houses,
@@ -962,7 +971,7 @@ private fun NewReadingPreview() {
     val form = ReadingFormState.forNewReading(
         type = DEFAULT_TYPE,
         today = LocalDate.now(),
-        latestTariff = UtilityRepository.latestTariff(DEFAULT_TYPE)
+        latestTariff = UtilityRepository.latestTariff(DEFAULT_TYPE, houseId = 1)
     )
     AddReadingScreenPreview(form = form.copy(meterText = "24054"), readingToEdit = null)
 }
@@ -973,7 +982,7 @@ private fun LocationOffPreview() {
     val form = ReadingFormState.forNewReading(
         type = DEFAULT_TYPE,
         today = LocalDate.now(),
-        latestTariff = UtilityRepository.latestTariff(DEFAULT_TYPE)
+        latestTariff = UtilityRepository.latestTariff(DEFAULT_TYPE, houseId = 1)
     )
     AddReadingScreenPreview(
         form = form.copy(meterText = "24054"),

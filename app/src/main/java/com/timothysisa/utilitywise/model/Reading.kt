@@ -8,5 +8,6 @@ data class Reading(
     val value: Double,
     val date: LocalDate,
     val tariff: Double,
+    val houseId: Long,
     val photoUri: String? = null
 )

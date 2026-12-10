@@ -552,7 +552,8 @@ private val previewBills = listOf(
         periodLabel = "Sep and Oct",
         dueDate = LocalDate.of(2026, 11, 5),
         isPaid = false,
-        sharedWith = setOf(1, 2, 3, 4)
+        sharedWith = setOf(1, 2, 3, 4),
+        houseId = 1
     ),
     Bill(
         id = 2,
@@ -561,7 +562,8 @@ private val previewBills = listOf(
         periodLabel = "Sep and Oct",
         dueDate = LocalDate.of(2026, 11, 8),
         isPaid = false,
-        sharedWith = setOf(1, 2, 3, 4)
+        sharedWith = setOf(1, 2, 3, 4),
+        houseId = 1
     ),
-    Bill(3, UtilityType.BROADBAND, 50.0, "November", LocalDate.of(2026, 11, 1), true, setOf(1, 2, 3, 4))
+    Bill(3, UtilityType.BROADBAND, 50.0, "November", LocalDate.of(2026, 11, 1), true, setOf(1, 2, 3, 4), houseId = 1)
 )

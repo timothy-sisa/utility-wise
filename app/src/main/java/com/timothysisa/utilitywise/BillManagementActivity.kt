@@ -98,13 +98,14 @@ class BillManagementActivity : ComponentActivity() {
                     val editing = editingBillId?.let(UtilityRepository::getBillById)
                     AddBillSheet(
                         bill = editing,
-                        onSave = { type, validation ->
+                        onSave = { type, houseId, validation ->
                             // Editing keeps the id, paid status and split.
                             val bill = editing?.copy(
                                 type = type,
                                 amount = validation.amount,
                                 periodLabel = validation.periodLabel,
-                                dueDate = validation.dueDate
+                                dueDate = validation.dueDate,
+                                houseId = houseId
                             ) ?: Bill(
                                 id = UtilityRepository.nextBillId(),
                                 type = type,
@@ -112,7 +113,8 @@ class BillManagementActivity : ComponentActivity() {
                                 periodLabel = validation.periodLabel,
                                 dueDate = validation.dueDate,
                                 isPaid = false,
-                                sharedWith = UtilityRepository.housemates.mapTo(linkedSetOf()) { it.id }
+                                sharedWith = UtilityRepository.housemates.mapTo(linkedSetOf()) { it.id },
+                                houseId = houseId
                             )
                             if (editing == null) UtilityRepository.addBill(bill) else UtilityRepository.updateBill(bill)
                             editingBillId = null
