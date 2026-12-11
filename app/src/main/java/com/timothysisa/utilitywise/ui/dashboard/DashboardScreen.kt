@@ -112,7 +112,7 @@ fun DashboardScreen(
             ) {
                 if (showAll) {
                     TextButton(onClick = { showAll = false }) { Text(stringResource(R.string.add_reading_back)) }
-                    RecentReadingsCard(readings = state.allReadings, onReadingClick = onReadingClick)
+                    RecentReadingsCard(readings = remember(state) { state.allReadings() }, onReadingClick = onReadingClick)
                     return@Column
                 }
                 DashboardTopBar()
