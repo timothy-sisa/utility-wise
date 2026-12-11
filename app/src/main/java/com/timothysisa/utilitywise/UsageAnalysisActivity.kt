@@ -5,6 +5,9 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import com.timothysisa.utilitywise.ui.dashboard.currentReportingMonth
 import com.timothysisa.utilitywise.ui.theme.UtilityWiseTheme
 import com.timothysisa.utilitywise.ui.theme.enableLightEdgeToEdge
@@ -23,8 +26,10 @@ class UsageAnalysisActivity : ComponentActivity() {
             ?: currentReportingMonth()
         setContent {
             UtilityWiseTheme {
+                // Totals are cached and recomputed only when readings change.
+                val state by remember { derivedStateOf { usageAnalysisStateFor(period) } }
                 UsageAnalysisScreen(
-                    state = usageAnalysisStateFor(period),
+                    state = state,
                     onHomeClick = { startActivity(MainActivity.newIntent(this@UsageAnalysisActivity)) },
                     onAddReadingClick = { startActivity(AddReadingActivity.newIntent(this@UsageAnalysisActivity)) },
                     onBillsClick = { startActivity(BillManagementActivity.newIntent(this@UsageAnalysisActivity)) }

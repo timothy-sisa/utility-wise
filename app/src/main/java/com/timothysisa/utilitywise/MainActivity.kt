@@ -7,7 +7,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
@@ -44,8 +45,12 @@ class MainActivity : ComponentActivity() {
         enableLightEdgeToEdge()
         setContent {
             UtilityWiseTheme {
-                val dashboardState = key(dashboardRefreshCount) {
-                    dashboardStateFor(currentReportingMonth())
+                // Recomputed only when repository data or the refresh count (shake) changes.
+                val dashboardState by remember {
+                    derivedStateOf {
+                        dashboardRefreshCount
+                        dashboardStateFor(currentReportingMonth())
+                    }
                 }
                 DashboardScreen(
                     state = dashboardState,
