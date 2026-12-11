@@ -96,6 +96,13 @@ object UtilityRepository {
         write { readingDao().update(reading.toEntity()) }
     }
 
+    /** Removes the reading with the given [id]. Does nothing if there is none. */
+    fun deleteReading(id: Long) {
+        val reading = getReadingById(id) ?: return
+        mutableReadings.remove(reading)
+        write { readingDao().delete(reading.toEntity()) }
+    }
+
     /** Returns an id that no stored reading uses yet. */
     fun nextReadingId(): Long = (mutableReadings.maxOfOrNull { it.id } ?: 0L) + 1
 
@@ -106,7 +113,7 @@ object UtilityRepository {
      * so it returns 0.
      */
     fun unitsUsed(reading: Reading): Double {
-        val previousReading = readingsOf(reading.type, excludingId = reading.id)
+        val previousReading = readingsOf(reading.type, reading.houseId, excludingId = reading.id)
             .filter { chronologicalOrder.compare(it, reading) < 0 }
             .maxWithOrNull(chronologicalOrder)
             ?: return 0.0
@@ -114,12 +121,12 @@ object UtilityRepository {
     }
 
     /**
-     * Returns the newest reading of [type] taken on or before [date], or null if there is
+     * Returns the newest reading of [type] in one house taken on or before [date], or null if there is
      * none. Pass the id of a reading being edited as [excludingId] so it is not compared
      * with itself.
      */
-    fun previousReading(type: UtilityType, date: LocalDate, excludingId: Long? = null): Reading? =
-        readingsOf(type, excludingId)
+    fun previousReading(type: UtilityType, date: LocalDate, houseId: Long, excludingId: Long? = null): Reading? =
+        readingsOf(type, houseId, excludingId)
             .filter { it.date <= date }
             .maxWithOrNull(chronologicalOrder)
 
@@ -128,14 +135,14 @@ object UtilityRepository {
      * Pass the id of a reading being edited as [excludingId] so it is not compared with
      * itself.
      */
-    fun nextReading(type: UtilityType, date: LocalDate, excludingId: Long? = null): Reading? =
-        readingsOf(type, excludingId)
+    fun nextReading(type: UtilityType, date: LocalDate, houseId: Long, excludingId: Long? = null): Reading? =
+        readingsOf(type, houseId, excludingId)
             .filter { it.date > date }
             .minWithOrNull(chronologicalOrder)
 
-    /** Returns the tariff of the newest reading of [type], or null if there are no readings. */
-    fun latestTariff(type: UtilityType): Double? =
-        readingsOf(type).maxWithOrNull(chronologicalOrder)?.tariff
+    /** Returns the tariff of the newest reading of [type] in one house, or null. */
+    fun latestTariff(type: UtilityType, houseId: Long): Double? =
+        readingsOf(type, houseId).maxWithOrNull(chronologicalOrder)?.tariff
 
     /** Returns the cost in euro of the units consumed up to [reading], at its tariff. */
     fun costOf(reading: Reading): Double = unitsUsed(reading) * reading.tariff
@@ -174,6 +181,16 @@ object UtilityRepository {
         write { billDao().insert(bill.toEntity()); splitDao().replaceForBill(bill.id, bill.splits()) }
     }
 
+    /** Replaces the stored bill that has the same id as [bill]. */
+    fun updateBill(bill: Bill) = replaceBill(bill.id) { bill }
+
+    /** Removes the bill with [id]. The database removes its splits too. */
+    fun deleteBill(id: Long) {
+        val bill = getBillById(id) ?: return
+        mutableBills.remove(bill)
+        write { billDao().delete(bill.toEntity()) }
+    }
+
     /** Returns an id that no stored bill uses yet. */
     fun nextBillId(): Long = (mutableBills.maxOfOrNull { it.id } ?: 0L) + 1
 
@@ -193,19 +210,18 @@ object UtilityRepository {
         mutableBills.filterNot { it.isPaid }.minByOrNull { it.dueDate }
 
     /**
-     * Returns all bills except [nextUnpaidBill], with unpaid bills before paid bills and each
+     * Returns all bills except the one with [shownId], with unpaid bills before paid bills and each
      * group ordered by due date.
      */
-    fun upcomingBills(): List<Bill> {
-        val nextBillId = nextUnpaidBill()?.id
+    fun upcomingBills(shownId: Long? = nextUnpaidBill()?.id): List<Bill> {
         return mutableBills
-            .filterNot { it.id == nextBillId }
+            .filterNot { it.id == shownId }
             .sortedWith(compareBy<Bill>({ it.isPaid }, { it.dueDate }))
     }
 
     /** Returns up to [count] readings of any type, newest first. */
     fun latestReadings(count: Int): List<Reading> =
-        mutableReadings.sortedByDescending { it.date }.take(count)
+        mutableReadings.sortedWith(chronologicalOrder.reversed()).take(count)
 
     private fun replaceBill(id: Long, transform: (Bill) -> Bill) {
         val index = mutableBills.indexOfFirst { it.id == id }
@@ -214,27 +230,26 @@ object UtilityRepository {
         write { billDao().update(bill.toEntity()); splitDao().replaceForBill(bill.id, bill.splits()) }
     }
 
-    private fun readingsOf(type: UtilityType, excludingId: Long? = null): List<Reading> =
-        mutableReadings.filter { it.type == type && it.id != excludingId }
+    // Each house has its own meters, so readings are never compared across houses.
+    private fun readingsOf(type: UtilityType, houseId: Long, excludingId: Long? = null): List<Reading> =
+        mutableReadings.filter { it.type == type && it.houseId == houseId && it.id != excludingId }
 
     private fun readingsIn(type: UtilityType, yearMonth: YearMonth): List<Reading> =
         mutableReadings.filter { it.type == type && YearMonth.from(it.date) == yearMonth }
 }
 
-// shortcut: every reading and bill is saved to house 1. The models get a real houseId later.
-private const val DEFAULT_HOUSE_ID = 1L
+private fun Reading.toEntity() = ReadingEntity(id, houseId, type, value, date, tariff, photoUri)
 
-private fun Reading.toEntity() = ReadingEntity(id, DEFAULT_HOUSE_ID, type, value, date, tariff, photoUri)
+private fun ReadingEntity.toModel() = Reading(id, type, value, date, tariff, houseId, photoUri)
 
-private fun ReadingEntity.toModel() = Reading(id, type, value, date, tariff, photoUri)
-
-private fun Bill.toEntity() = BillEntity(id, DEFAULT_HOUSE_ID, type, amount, periodLabel, dueDate, isPaid)
+private fun Bill.toEntity() = BillEntity(id, houseId, type, amount, periodLabel, dueDate, isPaid)
 
 private fun Bill.splits() = sharedWith.map { SplitEntity(id, it) }
 
 private fun BillEntity.toModel(splits: List<SplitEntity>) = Bill(
     id, type, amount, periodLabel, dueDate, isPaid,
-    sharedWith = splits.filter { it.billId == id }.mapTo(linkedSetOf()) { it.housemateId }
+    sharedWith = splits.filter { it.billId == id }.mapTo(linkedSetOf()) { it.housemateId },
+    houseId = houseId
 )
 
 private fun HouseEntity.toModel(tariffs: List<TariffEntity>) = House(

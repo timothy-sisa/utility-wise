@@ -9,5 +9,6 @@ data class Bill(
     val periodLabel: String,
     val dueDate: LocalDate,
     val isPaid: Boolean,
-    val sharedWith: Set<Long>
+    val sharedWith: Set<Long>,
+    val houseId: Long
 )

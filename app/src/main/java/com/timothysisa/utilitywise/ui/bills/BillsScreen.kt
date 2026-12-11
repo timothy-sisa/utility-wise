@@ -20,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -28,8 +29,13 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -64,6 +70,8 @@ fun BillsScreen(
     snackbarHostState: SnackbarHostState,
     onAddBillClick: () -> Unit,
     onAddReadingClick: () -> Unit,
+    onEditBillClick: (Bill) -> Unit,
+    onDeleteBillClick: (Bill) -> Unit,
     onMarkPaidClick: (Bill) -> Unit,
     onShareBillClick: (Bill) -> Unit,
     onHousemateToggle: (Housemate) -> Unit,
@@ -99,6 +107,7 @@ fun BillsScreen(
                 BillsTopBar(onAddBillClick = onAddBillClick)
                 NextUpSection(bill = selectedBill, onMarkPaidClick = onMarkPaidClick)
                 selectedBill?.let { bill ->
+                    BillActions(onEditClick = { onEditBillClick(bill) }, onDelete = { onDeleteBillClick(bill) })
                     BillSplitCard(
                         bill = bill,
                         housemates = housemates,
@@ -212,9 +221,36 @@ private fun NextUpCard(bill: Bill, onMarkPaidClick: () -> Unit) {
                     .padding(top = Dimens.SpacingLarge)
                     .height(Dimens.ButtonHeight)
             ) {
-                Text(text = stringResource(R.string.bills_mark_paid))
+                Text(text = stringResource(if (bill.isPaid) R.string.bills_mark_unpaid else R.string.bills_mark_paid))
             }
         }
+    }
+}
+
+// Edit and delete for the shown bill. Delete asks first because it cannot be undone.
+@Composable
+private fun BillActions(onEditClick: () -> Unit, onDelete: () -> Unit) {
+    var confirming by rememberSaveable { mutableStateOf(false) }
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        TextButton(onClick = onEditClick) { Text(stringResource(R.string.bills_edit)) }
+        TextButton(onClick = { confirming = true }) {
+            Text(text = stringResource(R.string.bills_delete), color = MaterialTheme.colorScheme.error)
+        }
+    }
+    if (confirming) {
+        AlertDialog(
+            onDismissRequest = { confirming = false },
+            title = { Text(stringResource(R.string.bills_delete)) },
+            text = { Text(stringResource(R.string.add_reading_delete_message)) },
+            confirmButton = {
+                TextButton(onClick = { confirming = false; onDelete() }) {
+                    Text(stringResource(R.string.add_reading_delete_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.add_reading_date_cancel)) }
+            }
+        )
     }
 }
 
@@ -443,6 +479,8 @@ private fun BillsScreenPreview() {
             snackbarHostState = remember { SnackbarHostState() },
             onAddBillClick = {},
             onAddReadingClick = {},
+            onEditBillClick = {},
+            onDeleteBillClick = {},
             onMarkPaidClick = {},
             onShareBillClick = {},
             onHousemateToggle = {},
@@ -464,6 +502,8 @@ private fun AllPaidBillsPreview() {
             snackbarHostState = remember { SnackbarHostState() },
             onAddBillClick = {},
             onAddReadingClick = {},
+            onEditBillClick = {},
+            onDeleteBillClick = {},
             onMarkPaidClick = {},
             onShareBillClick = {},
             onHousemateToggle = {},
@@ -485,6 +525,8 @@ private fun UnevenSplitPreview() {
             snackbarHostState = remember { SnackbarHostState() },
             onAddBillClick = {},
             onAddReadingClick = {},
+            onEditBillClick = {},
+            onDeleteBillClick = {},
             onMarkPaidClick = {},
             onShareBillClick = {},
             onHousemateToggle = {},
@@ -510,7 +552,8 @@ private val previewBills = listOf(
         periodLabel = "Sep and Oct",
         dueDate = LocalDate.of(2026, 11, 5),
         isPaid = false,
-        sharedWith = setOf(1, 2, 3, 4)
+        sharedWith = setOf(1, 2, 3, 4),
+        houseId = 1
     ),
     Bill(
         id = 2,
@@ -519,7 +562,8 @@ private val previewBills = listOf(
         periodLabel = "Sep and Oct",
         dueDate = LocalDate.of(2026, 11, 8),
         isPaid = false,
-        sharedWith = setOf(1, 2, 3, 4)
+        sharedWith = setOf(1, 2, 3, 4),
+        houseId = 1
     ),
-    Bill(3, UtilityType.BROADBAND, 50.0, "November", LocalDate.of(2026, 11, 1), true, setOf(1, 2, 3, 4))
+    Bill(3, UtilityType.BROADBAND, 50.0, "November", LocalDate.of(2026, 11, 1), true, setOf(1, 2, 3, 4), houseId = 1)
 )

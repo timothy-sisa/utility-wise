@@ -27,7 +27,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.timothysisa.utilitywise.R
+import com.timothysisa.utilitywise.data.UtilityRepository
+import com.timothysisa.utilitywise.model.Bill
 import com.timothysisa.utilitywise.model.UtilityType
+import com.timothysisa.utilitywise.ui.addreading.HousePicker
 import com.timothysisa.utilitywise.ui.theme.Dimens
 import com.timothysisa.utilitywise.validation.BillFieldError
 import com.timothysisa.utilitywise.validation.BillValidationResult
@@ -38,18 +41,21 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
 /**
- * Collects the data for a new bill and returns valid parsed values through [onSave].
+ * Collects the data for a new bill, or changes to [bill], and returns valid parsed values through [onSave].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddBillSheet(
-    onSave: (UtilityType, BillValidationResult.Valid) -> Unit,
+    bill: Bill? = null,
+    onSave: (UtilityType, Long, BillValidationResult.Valid) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var type by remember { mutableStateOf(UtilityType.ELECTRICITY) }
-    var amountText by remember { mutableStateOf("") }
-    var periodLabel by remember { mutableStateOf("") }
-    var dueDate by remember { mutableStateOf<LocalDate?>(null) }
+    var type by remember { mutableStateOf(bill?.type ?: UtilityType.ELECTRICITY) }
+    val houses = UtilityRepository.houses
+    var houseId by remember { mutableStateOf(bill?.houseId ?: houses.firstOrNull()?.id) }
+    var amountText by remember { mutableStateOf(bill?.amount?.toBigDecimal()?.toPlainString().orEmpty()) }
+    var periodLabel by remember { mutableStateOf(bill?.periodLabel.orEmpty()) }
+    var dueDate by remember { mutableStateOf(bill?.dueDate) }
     var saveAttempted by remember { mutableStateOf(value = false) }
     val validation = BillValidator.validate(amountText, periodLabel, dueDate)
     val errors = validation as? BillValidationResult.Invalid
@@ -65,8 +71,9 @@ fun AddBillSheet(
                 ),
             verticalArrangement = Arrangement.spacedBy(Dimens.SpacingLarge)
         ) {
-            Text(text = stringResource(R.string.bills_add_sheet_title), style = MaterialTheme.typography.headlineSmall)
+            Text(text = stringResource(if (bill == null) R.string.bills_add_sheet_title else R.string.bills_edit_sheet_title), style = MaterialTheme.typography.headlineSmall)
             UtilityPicker(selectedType = type) { type = it }
+            HousePicker(houses, houses.firstOrNull { it.id == houseId }) { houseId = it.id }
             BillTextField(
                 label = stringResource(R.string.bills_amount),
                 value = amountText,
@@ -87,7 +94,7 @@ fun AddBillSheet(
             Button(
                 onClick = {
                     when (validation) {
-                        is BillValidationResult.Valid -> onSave(type, validation)
+                        is BillValidationResult.Valid -> houseId?.let { onSave(type, it, validation) }
                         is BillValidationResult.Invalid -> saveAttempted = true
                     }
                 },

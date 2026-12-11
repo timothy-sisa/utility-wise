@@ -1,5 +1,6 @@
 package com.timothysisa.utilitywise.ui.dashboard
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,8 +32,14 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -77,6 +84,9 @@ fun DashboardScreen(
     onRefreshClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Switches between the dashboard and the full list. Back returns to the dashboard.
+    var showAll by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = showAll) { showAll = false }
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
@@ -91,7 +101,7 @@ fun DashboardScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(key(showAll) { rememberScrollState() }) // Each view starts at the top.
                     .padding(innerPadding)
                     .padding(
                         start = Dimens.ScreenPadding,
@@ -100,6 +110,11 @@ fun DashboardScreen(
                         bottom = Dimens.FloatingNavigationClearance
                     )
             ) {
+                if (showAll) {
+                    TextButton(onClick = { showAll = false }) { Text(stringResource(R.string.add_reading_back)) }
+                    RecentReadingsCard(readings = state.allReadings, onReadingClick = onReadingClick)
+                    return@Column
+                }
                 DashboardTopBar()
                 Spacer(modifier = Modifier.height(Dimens.CardPaddingVertical))
                 SpendSummaryCard(
@@ -120,10 +135,14 @@ fun DashboardScreen(
                 )
                 RecentReadingsHeader()
                 RecentReadingsCard(readings = state.latestReadings, onReadingClick = onReadingClick)
+                TextButton(onClick = { showAll = true }) { Text(stringResource(R.string.dashboard_view_all)) }
             }
             FloatingNavigationBar(
                 selectedDestination = MainNavigationDestination.HOME,
-                onHomeClick = onRefreshClick,
+                onHomeClick = {
+                    showAll = false
+                    onRefreshClick()
+                },
                 onAddReadingClick = onAddReadingClick,
                 onUsageClick = onUsageClick,
                 onBillsClick = onBillsClick,

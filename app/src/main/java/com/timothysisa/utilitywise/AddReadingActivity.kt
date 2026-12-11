@@ -28,6 +28,10 @@ class AddReadingActivity : ComponentActivity() {
                 AddReadingRoute(
                     readingToEdit = readingToEdit,
                     onSave = { reading -> saveReading(reading, isEditing = readingToEdit != null) },
+                    onDeleteClick = {
+                        readingToEdit?.let { UtilityRepository.deleteReading(it.id) }
+                        cancel() // Nothing was saved, so no "Reading saved" message.
+                    },
                     onBackClick = ::cancel
                 )
             }

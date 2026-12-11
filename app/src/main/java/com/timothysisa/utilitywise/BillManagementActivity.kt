@@ -39,12 +39,14 @@ class BillManagementActivity : ComponentActivity() {
                 val scope = rememberCoroutineScope()
                 var selectedBillId by rememberSaveable { mutableStateOf(UtilityRepository.nextUnpaidBill()?.id) }
                 var showAddBillSheet by rememberSaveable { mutableStateOf(value = false) }
+                // Null while adding a new bill.
+                var editingBillId by rememberSaveable { mutableStateOf<Long?>(null) }
                 val selectedBill = selectedBillId?.let(UtilityRepository::getBillById)
                     ?: UtilityRepository.nextUnpaidBill()
 
                 BillsScreen(
                     selectedBill = selectedBill,
-                    upcomingBills = UtilityRepository.upcomingBills(),
+                    upcomingBills = UtilityRepository.upcomingBills(selectedBill?.id),
                     housemates = UtilityRepository.housemates,
                     snackbarHostState = snackbarHostState,
                     onAddBillClick = { showAddBillSheet = true },
@@ -55,8 +57,16 @@ class BillManagementActivity : ComponentActivity() {
                             showSnackbar = { scope.launch { snackbarHostState.showSnackbar(it) } },
                         )
                     },
+                    onEditBillClick = {
+                        editingBillId = it.id
+                        showAddBillSheet = true
+                    },
+                    onDeleteBillClick = {
+                        UtilityRepository.deleteBill(it.id)
+                        selectedBillId = null
+                    },
                     onMarkPaidClick = { bill ->
-                        markPaid(
+                        if (bill.isPaid) UtilityRepository.setBillPaid(bill.id, false) else markPaid(
                             bill = bill,
                             onSelectNextBill = { selectedBillId = UtilityRepository.nextUnpaidBill()?.id },
                             onUndo = { selectedBillId = bill.id },
@@ -85,25 +95,39 @@ class BillManagementActivity : ComponentActivity() {
                     }
                 )
                 if (showAddBillSheet) {
+                    val editing = editingBillId?.let(UtilityRepository::getBillById)
                     AddBillSheet(
-                        onSave = { type, validation ->
-                            val bill = Bill(
+                        bill = editing,
+                        onSave = { type, houseId, validation ->
+                            // Editing keeps the id, paid status and split.
+                            val bill = editing?.copy(
+                                type = type,
+                                amount = validation.amount,
+                                periodLabel = validation.periodLabel,
+                                dueDate = validation.dueDate,
+                                houseId = houseId
+                            ) ?: Bill(
                                 id = UtilityRepository.nextBillId(),
                                 type = type,
                                 amount = validation.amount,
                                 periodLabel = validation.periodLabel,
                                 dueDate = validation.dueDate,
                                 isPaid = false,
-                                sharedWith = UtilityRepository.housemates.mapTo(linkedSetOf()) { it.id }
+                                sharedWith = UtilityRepository.housemates.mapTo(linkedSetOf()) { it.id },
+                                houseId = houseId
                             )
-                            UtilityRepository.addBill(bill)
+                            if (editing == null) UtilityRepository.addBill(bill) else UtilityRepository.updateBill(bill)
+                            editingBillId = null
                             selectedBillId = bill.id
                             showAddBillSheet = false
                             scope.launch {
-                                snackbarHostState.showSnackbar(getString(R.string.bills_added))
+                                snackbarHostState.showSnackbar(getString(if (editing == null) R.string.bills_added else R.string.bills_updated))
                             }
                         },
-                        onDismiss = { showAddBillSheet = false }
+                        onDismiss = {
+                            showAddBillSheet = false
+                            editingBillId = null
+                        }
                     )
                 }
             }
@@ -169,6 +193,8 @@ class BillManagementActivity : ComponentActivity() {
         UtilityRepository.setBillPaid(bill.id, true)
         onSelectNextBill()
         showSnackbar(getString(R.string.bills_marked_paid, getString(bill.type.displayNameRes))) {
+            // The bill may have been deleted while Undo was still showing.
+            if (UtilityRepository.getBillById(bill.id) == null) return@showSnackbar
             UtilityRepository.setBillPaid(bill.id, false)
             onUndo()
         }

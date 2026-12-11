@@ -39,6 +39,7 @@
     <string name="dashboard_unpaid_to_split">Unpaid bills to split:</string>
     <string name="dashboard_recent_readings">Recent readings</string>
     <string name="reading_units_on_date">%1$s used · %2$s</string>
+    <string name="dashboard_view_all">View all</string>
     <string name="dashboard_add_reading">Add a reading</string>
     <string name="dashboard_reading_saved">Reading saved</string>
     <string name="dashboard_refreshed">Dashboard refreshed</string>
@@ -66,6 +67,9 @@
     <string name="add_reading_take_photo">Take photo</string>
     <string name="add_reading_choose_image">Choose image</string>
     <string name="add_reading_save">Save reading</string>
+    <string name="add_reading_delete">Delete reading</string>
+    <string name="add_reading_delete_message">This cannot be undone.</string>
+    <string name="add_reading_delete_confirm">Delete</string>
     <string name="add_reading_not_found">That reading no longer exists</string>
 
     <string name="error_required">Required</string>
@@ -99,6 +103,11 @@
     <string name="bills_period">Period</string>
     <string name="bills_due_date">Due date</string>
     <string name="bills_add_sheet_title">Add bill</string>
+    <string name="bills_edit">Edit bill</string>
+    <string name="bills_edit_sheet_title">Edit bill</string>
+    <string name="bills_delete">Delete bill</string>
+    <string name="bills_mark_unpaid">Mark unpaid</string>
+    <string name="bills_updated">Bill updated</string>
     <string name="bills_save">Save bill</string>
     <string name="bills_added">Bill added</string>
     <string name="error_too_many_decimal_places">Use at most 2 decimal places</string>

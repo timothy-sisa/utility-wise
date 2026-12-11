@@ -13,10 +13,12 @@ data class DashboardState(
     val monthlyTotal: Double,
     val changeFromPreviousMonth: Double,
     val utilitySummaries: List<UtilitySummary>,
-    val latestReadings: List<ReadingSummary>,
+    val allReadings: List<ReadingSummary>, // Newest first.
     val housemates: List<Housemate>,
     val unpaidBillsTotal: Double
-)
+) {
+    val latestReadings get() = allReadings.take(LATEST_READINGS_COUNT)
+}
 
 data class UtilitySummary(
     val type: UtilityType,
@@ -58,7 +60,7 @@ fun dashboardStateFor(month: YearMonth): DashboardState {
                 cost = UtilityRepository.monthlyTotalFor(type, month)
             )
         },
-        latestReadings = UtilityRepository.latestReadings(LATEST_READINGS_COUNT).map { reading ->
+        allReadings = UtilityRepository.latestReadings(Int.MAX_VALUE).map { reading ->
             ReadingSummary(
                 id = reading.id,
                 type = reading.type,
