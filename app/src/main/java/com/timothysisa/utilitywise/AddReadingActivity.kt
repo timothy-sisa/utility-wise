@@ -2,10 +2,17 @@ package com.timothysisa.utilitywise
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.UUID
 import com.timothysisa.utilitywise.data.UtilityRepository
 import com.timothysisa.utilitywise.model.Reading
 import com.timothysisa.utilitywise.ui.addreading.AddReadingRoute
@@ -27,9 +34,12 @@ class AddReadingActivity : ComponentActivity() {
             UtilityWiseTheme {
                 AddReadingRoute(
                     readingToEdit = readingToEdit,
-                    onSave = { reading -> saveReading(reading, isEditing = readingToEdit != null) },
+                    onSave = { reading -> saveReading(reading, readingToEdit) },
                     onDeleteClick = {
-                        readingToEdit?.let { UtilityRepository.deleteReading(it.id) }
+                        readingToEdit?.let {
+                            UtilityRepository.deleteReading(it.id)
+                            lifecycleScope.launch(Dispatchers.IO) { it.photoUri?.let { p -> File(p).delete() } }
+                        }
                         cancel() // Nothing was saved, so no "Reading saved" message.
                     },
                     onBackClick = ::cancel
@@ -38,15 +48,27 @@ class AddReadingActivity : ComponentActivity() {
         }
     }
 
-    private fun saveReading(reading: Reading, isEditing: Boolean) {
-        if (isEditing) {
-            UtilityRepository.updateReading(reading)
-        } else {
-            UtilityRepository.addReading(reading)
+    private fun saveReading(reading: Reading, old: Reading?) = lifecycleScope.launch {
+        // A saved photo is a plain path; anything else is a temporary camera or picker address.
+        val saved = withContext(Dispatchers.IO) {
+            val source = reading.photoUri
+            val path = if (source == null || source == old?.photoUri) source else copyPhoto(source)
+            // The old file is useless once the photo was removed or replaced.
+            old?.photoUri?.takeIf { it != path }?.let { File(it).delete() }
+            path
         }
+        val toSave = reading.copy(photoUri = saved)
+        if (old != null) UtilityRepository.updateReading(toSave) else UtilityRepository.addReading(toSave)
         setResult(RESULT_OK, Intent().putExtra(EXTRA_READING_ID, reading.id))
         finish()
     }
+
+    // Copies the image into app storage. Returns null if it cannot be read.
+    private fun copyPhoto(source: String): String? = runCatching {
+        val file = File(File(filesDir, "photos").apply { mkdirs() }, "${UUID.randomUUID()}.jpg")
+        contentResolver.openInputStream(Uri.parse(source))!!.use { input -> file.outputStream().use { input.copyTo(it) } }
+        file.absolutePath
+    }.getOrNull()
 
     private fun cancel() {
         setResult(RESULT_CANCELED)

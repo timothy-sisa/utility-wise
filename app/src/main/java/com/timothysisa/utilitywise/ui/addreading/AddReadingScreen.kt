@@ -456,7 +456,7 @@ private fun PhotoCard(photoUri: String?, onPhotoChange: (String?) -> Unit) {
         if (uri != null) onPhotoChange(uri.toString())
     }
     val thumbnail by produceState<ImageBitmap?>(initialValue = null, photoUri) {
-        value = photoUri?.let { withContext(Dispatchers.IO) { decodeThumbnail(context, Uri.parse(it)) } }
+        value = photoUri?.let { withContext(Dispatchers.IO) { decodeThumbnail(context, if (it.startsWith("/")) Uri.fromFile(File(it)) else Uri.parse(it)) } }
     }
     Surface(
         modifier = Modifier.fillMaxWidth(),

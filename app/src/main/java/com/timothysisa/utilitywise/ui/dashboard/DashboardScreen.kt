@@ -112,7 +112,7 @@ fun DashboardScreen(
             ) {
                 if (showAll) {
                     TextButton(onClick = { showAll = false }) { Text(stringResource(R.string.add_reading_back)) }
-                    RecentReadingsCard(readings = state.allReadings, onReadingClick = onReadingClick)
+                    RecentReadingsCard(readings = remember(state) { state.allReadings() }, onReadingClick = onReadingClick)
                     return@Column
                 }
                 DashboardTopBar()
@@ -398,7 +398,7 @@ fun HousematesCard(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    housemates.forEach { housemate -> HousemateAvatar(housemate = housemate) }
+                    housemates.forEach { housemate -> key(housemate.id) { HousemateAvatar(housemate = housemate) } }
                 }
                 Row(
                     modifier = Modifier.padding(top = Dimens.SpacingMedium),
@@ -470,7 +470,7 @@ private fun RecentReadingsCard(readings: List<ReadingSummary>, onReadingClick: (
                         color = MaterialTheme.colorScheme.outlineVariant
                     )
                 }
-                ReadingRow(summary = reading, onClick = { onReadingClick(reading.id) })
+                key(reading.id) { ReadingRow(summary = reading, onClick = { onReadingClick(reading.id) }) }
             }
         }
     }

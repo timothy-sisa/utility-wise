@@ -2,6 +2,7 @@ package com.timothysisa.utilitywise.ui.dashboard
 
 import com.timothysisa.utilitywise.data.UtilityRepository
 import com.timothysisa.utilitywise.model.Housemate
+import com.timothysisa.utilitywise.model.Reading
 import com.timothysisa.utilitywise.model.UtilityType
 import java.time.LocalDate
 import java.time.YearMonth
@@ -13,12 +14,23 @@ data class DashboardState(
     val monthlyTotal: Double,
     val changeFromPreviousMonth: Double,
     val utilitySummaries: List<UtilitySummary>,
-    val allReadings: List<ReadingSummary>, // Newest first.
+    val readings: List<Reading>, // Newest first. Summaries are built only for rows shown.
     val housemates: List<Housemate>,
     val unpaidBillsTotal: Double
 ) {
-    val latestReadings get() = allReadings.take(LATEST_READINGS_COUNT)
+    val latestReadings = readings.take(LATEST_READINGS_COUNT).map { it.toSummary() }
+
+    /** Summaries for every reading. Costly, so call it only when "View all" is open. */
+    fun allReadings() = readings.map { it.toSummary() }
 }
+
+private fun Reading.toSummary() = ReadingSummary(
+    id = id,
+    type = type,
+    unitsUsed = UtilityRepository.unitsUsed(this),
+    date = date,
+    cost = UtilityRepository.costOf(this)
+)
 
 data class UtilitySummary(
     val type: UtilityType,
@@ -60,15 +72,7 @@ fun dashboardStateFor(month: YearMonth): DashboardState {
                 cost = UtilityRepository.monthlyTotalFor(type, month)
             )
         },
-        allReadings = UtilityRepository.latestReadings(Int.MAX_VALUE).map { reading ->
-            ReadingSummary(
-                id = reading.id,
-                type = reading.type,
-                unitsUsed = UtilityRepository.unitsUsed(reading),
-                date = reading.date,
-                cost = UtilityRepository.costOf(reading)
-            )
-        },
+        readings = UtilityRepository.latestReadings(Int.MAX_VALUE),
         housemates = UtilityRepository.housemates.toList(),
         unpaidBillsTotal = UtilityRepository.unpaidBillsTotal()
     )

@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -291,12 +292,14 @@ private fun BillSplitCard(
                 horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingSmall)
             ) {
                 housemates.forEach { housemate ->
-                    SplitHousemate(
-                        housemate = housemate,
-                        selected = housemate.id in bill.sharedWith,
-                        onClick = { onHousemateToggle(housemate) },
-                        modifier = Modifier.weight(1f)
-                    )
+                    key(housemate.id) {
+                        SplitHousemate(
+                            housemate = housemate,
+                            selected = housemate.id in bill.sharedWith,
+                            onClick = { onHousemateToggle(housemate) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
             SplitDescription(shares = shares, modifier = Modifier.padding(top = Dimens.SpacingLarge))
@@ -370,7 +373,7 @@ private fun ComingUpSection(bills: List<Bill>, onBillClick: (Bill) -> Unit) {
     ) {
         Column(modifier = Modifier.padding(vertical = Dimens.SpacingTiny)) {
             bills.forEach { bill ->
-                BillRow(bill = bill, onClick = { onBillClick(bill) })
+                key(bill.id) { BillRow(bill = bill, onClick = { onBillClick(bill) }) }
             }
         }
     }
