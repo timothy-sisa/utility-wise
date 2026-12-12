@@ -11,6 +11,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import com.timothysisa.utilitywise.sensor.ShakeSensor
 import com.timothysisa.utilitywise.ui.dashboard.DashboardScreen
@@ -41,6 +42,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen() // Must run before super.onCreate.
         super.onCreate(savedInstanceState)
         enableLightEdgeToEdge()
         setContent {
