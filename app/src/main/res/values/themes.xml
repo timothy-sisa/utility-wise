@@ -3,4 +3,11 @@
     <style name="Theme.UtilityWise" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/background</item>
     </style>
+
+    <!-- Splash theme: mint background and app icon, then switches to the app theme. -->
+    <style name="Theme.UtilityWise.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.UtilityWise</item>
+    </style>
 </resources>
